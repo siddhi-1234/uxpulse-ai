@@ -238,21 +238,21 @@ export default function ImagePreview({
               lineHeight: 0,
             }}
           >
-              <img
-                src={imageUrl}
-                alt="Uploaded UI"
-                style={{
-                  width: "auto",
-                  maxWidth: "100%",
-                  height: "auto",
-                  display: "block",
-                  objectFit: "contain",
-                  maxHeight: "72vh",
-                }}
-              />
+            <img
+              src={imageUrl}
+              alt="Uploaded UI"
+              style={{
+                width: "auto",
+                maxWidth: "100%",
+                height: "auto",
+                display: "block",
+                objectFit: "contain",
+                maxHeight: "72vh",
+              }}
+            />
 
-              {/* Covers the image with a spinner while AI analysis is running */}
-              <LoadingOverlay visible={analyzing} />
+            {/* Covers the image with a spinner while AI analysis is running */}
+            <LoadingOverlay visible={analyzing} />
           </div>
         </motion.div>
 
@@ -401,10 +401,11 @@ export default function ImagePreview({
                     letterSpacing: "0.05em",
                   }}
                 >
-                  Click a zone to inspect
+                  Here's what the AI found
                 </p>
                 {annotations.map((ann, i) => {
-                  const s = severityStyles[ann.severity] || severityStyles.medium;
+                  const s =
+                    severityStyles[ann.severity] || severityStyles.medium;
                   const isActive = selectedAnnotation?.id === ann.id;
                   return (
                     <motion.div
