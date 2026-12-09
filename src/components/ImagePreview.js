@@ -23,11 +23,41 @@ const severityStyles = {
   },
 };
 
+function normalizeZone(zone) {
+  if (!zone) return null;
+
+  const toFiniteNumber = (value) => {
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+  };
+
+  const rawX = toFiniteNumber(zone.xPercent);
+  const rawY = toFiniteNumber(zone.yPercent);
+  const rawWidth = toFiniteNumber(zone.widthPercent);
+  const rawHeight = toFiniteNumber(zone.heightPercent);
+
+  if ([rawX, rawY, rawWidth, rawHeight].some((value) => value === null)) {
+    return null;
+  }
+
+  const width = Math.max(5, Math.min(40, rawWidth));
+  const height = Math.max(3, Math.min(20, rawHeight));
+
+  return {
+    xPercent: Math.max(0, Math.min(98 - width, rawX)),
+    yPercent: Math.max(0, Math.min(98 - height, rawY)),
+    widthPercent: width,
+    heightPercent: height,
+  };
+}
+
 // Renders a single clickable overlay box on the image for a detected confusion zone
 function HeatmapBox({ annotation, index, onClick, isSelected }) {
-  const { zone, severity } = annotation;
+  const { severity } = annotation;
+  const zone = normalizeZone(annotation.zone);
   // Fall back to medium styles if severity is unrecognized
   const s = severityStyles[severity] || severityStyles.medium;
+  if (!zone) return null;
 
   return (
     <motion.div
@@ -308,35 +338,43 @@ export default function ImagePreview({
           {/* Image with absolutely-positioned heatmap boxes and loading overlay */}
           <div
             ref={imageContainerRef}
-            style={{ position: "relative", width: "100%" }}
+            style={{
+              position: "relative",
+              width: "fit-content",
+              maxWidth: "100%",
+              margin: "0 auto",
+              lineHeight: 0,
+            }}
           >
-            <img
-              src={imageUrl}
-              alt="Uploaded UI"
-              style={{
-                width: "100%",
-                display: "block",
-                objectFit: "contain",
-                maxHeight: "72vh",
-              }}
-            />
+              <img
+                src={imageUrl}
+                alt="Uploaded UI"
+                style={{
+                  width: "auto",
+                  maxWidth: "100%",
+                  height: "auto",
+                  display: "block",
+                  objectFit: "contain",
+                  maxHeight: "72vh",
+                }}
+              />
 
-            {/* Render one HeatmapBox per annotation, staggered via index */}
-            <AnimatePresence>
-              {hasAnnotations &&
-                annotations.map((annotation, i) => (
-                  <HeatmapBox
-                    key={annotation.id}
-                    annotation={annotation}
-                    index={i}
-                    onClick={onAnnotationClick}
-                    isSelected={selectedAnnotation?.id === annotation.id}
-                  />
-                ))}
-            </AnimatePresence>
+              {/* Render one HeatmapBox per annotation, staggered via index */}
+              <AnimatePresence>
+                {hasAnnotations &&
+                  annotations.map((annotation, i) => (
+                    <HeatmapBox
+                      key={annotation.id}
+                      annotation={annotation}
+                      index={i}
+                      onClick={onAnnotationClick}
+                      isSelected={selectedAnnotation?.id === annotation.id}
+                    />
+                  ))}
+              </AnimatePresence>
 
-            {/* Covers the image with a spinner while AI analysis is running */}
-            <LoadingOverlay visible={analyzing} />
+              {/* Covers the image with a spinner while AI analysis is running */}
+              <LoadingOverlay visible={analyzing} />
           </div>
         </motion.div>
 

@@ -45,8 +45,11 @@ Each item must follow this exact structure:
 
 Rules:
 - Return 4 to 6 issues maximum
-- xPercent + widthPercent must be less than 98
-- yPercent + heightPercent must be less than 98
+- Coordinates are percentages of the FULL uploaded image, not the surrounding app, browser frame, or displayed page.
+- The origin (0, 0) is the top-left corner of the uploaded image.
+- Place each zone tightly around the exact control or text described by that issue; the box must overlap that element.
+- Visually locate the element first, then estimate its position and size. Do not reuse coordinates or place boxes in empty areas.
+- Keep every box fully inside the image: xPercent + widthPercent <= 100 and yPercent + heightPercent <= 100.
 - severity must be exactly "high" or "medium"
 - Return ONLY the JSON array, nothing else, no markdown`;
 
