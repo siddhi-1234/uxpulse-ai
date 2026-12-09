@@ -1,130 +1,24 @@
-import { useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import AnalysisPanel from "./AnalysisPanel";
 import LoadingOverlay from "./LoadingOverlay";
 
-// Visual styles for each severity level: border, background, hover, dot, and label colors
+// Visual styles for severity labels in the analysis list
 const severityStyles = {
   high: {
     border: "#EF4444",
     bg: "rgba(239,68,68,0.18)",
-    hover: "rgba(239,68,68,0.32)",
-    dot: "#EF4444",
     label: "#EF4444",
     labelBg: "rgba(239,68,68,0.15)",
   },
   medium: {
     border: "#F59E0B",
     bg: "rgba(245,158,11,0.15)",
-    hover: "rgba(245,158,11,0.28)",
-    dot: "#F59E0B",
     label: "#F59E0B",
     labelBg: "rgba(245,158,11,0.12)",
   },
 };
 
-function normalizeZone(zone) {
-  if (!zone) return null;
-
-  const toFiniteNumber = (value) => {
-    const number = Number(value);
-    return Number.isFinite(number) ? number : null;
-  };
-
-  const rawX = toFiniteNumber(zone.xPercent);
-  const rawY = toFiniteNumber(zone.yPercent);
-  const rawWidth = toFiniteNumber(zone.widthPercent);
-  const rawHeight = toFiniteNumber(zone.heightPercent);
-
-  if ([rawX, rawY, rawWidth, rawHeight].some((value) => value === null)) {
-    return null;
-  }
-
-  const width = Math.max(5, Math.min(40, rawWidth));
-  const height = Math.max(3, Math.min(20, rawHeight));
-
-  return {
-    xPercent: Math.max(0, Math.min(98 - width, rawX)),
-    yPercent: Math.max(0, Math.min(98 - height, rawY)),
-    widthPercent: width,
-    heightPercent: height,
-  };
-}
-
-// Renders a single clickable overlay box on the image for a detected confusion zone
-function HeatmapBox({ annotation, index, onClick, isSelected }) {
-  const { severity } = annotation;
-  const zone = normalizeZone(annotation.zone);
-  // Fall back to medium styles if severity is unrecognized
-  const s = severityStyles[severity] || severityStyles.medium;
-  if (!zone) return null;
-
-  return (
-    <motion.div
-      // Staggered entrance animation based on annotation index
-      initial={{ opacity: 0, scale: 0.8 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.3, delay: index * 0.08 }}
-      onClick={() => onClick(annotation)}
-      whileHover={{ backgroundColor: s.hover }}
-      style={{
-        position: "absolute",
-        left: `${zone.xPercent}%`,
-        top: `${zone.yPercent}%`,
-        width: `${zone.widthPercent}%`,
-        height: `${zone.heightPercent}%`,
-        border: `2px solid ${s.border}`,
-        backgroundColor: isSelected ? s.hover : s.bg,
-        borderRadius: "6px",
-        cursor: "pointer",
-        boxSizing: "border-box",
-        transition: "background-color 0.15s",
-        zIndex: isSelected ? 50 : 10,
-      }}
-    >
-      {/* Numbered badge anchored to the top-left corner of the zone */}
-      <div
-        style={{
-          position: "absolute",
-          top: "-12px",
-          left: "-12px",
-          width: "24px",
-          height: "24px",
-          backgroundColor: s.border,
-          color: "white",
-          fontSize: "12px",
-          fontWeight: "800",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          borderRadius: "50%",
-          boxShadow: "0 2px 6px rgba(0,0,0,0.4)",
-          zIndex: 20,
-        }}
-      >
-        {index + 1}
-      </div>
-
-      {/* Pulsing dot in the top-right corner to draw attention to the zone */}
-      <motion.div
-        animate={{ scale: [1, 1.4, 1], opacity: [1, 0.5, 1] }}
-        transition={{ repeat: Infinity, duration: 1.8, ease: "easeInOut" }}
-        style={{
-          position: "absolute",
-          top: "5px",
-          right: "5px",
-          width: "8px",
-          height: "8px",
-          borderRadius: "50%",
-          backgroundColor: s.dot,
-        }}
-      />
-    </motion.div>
-  );
-}
-
-// Main preview component: displays the uploaded image with heatmap overlays,
-// a sidebar listing all detected zones, and a floating detail panel on selection
+// Main preview component: displays the uploaded image and UX analysis
 export default function ImagePreview({
   imageUrl,
   analyzing,
@@ -136,7 +30,6 @@ export default function ImagePreview({
   onReset,
   onClosePanel,
 }) {
-  const imageContainerRef = useRef(null);
   const hasAnnotations = annotations.length > 0;
   // Pre-compute severity counts for the browser bar badges
   const highCount = annotations.filter((a) => a.severity === "high").length;
@@ -337,7 +230,6 @@ export default function ImagePreview({
 
           {/* Image with absolutely-positioned heatmap boxes and loading overlay */}
           <div
-            ref={imageContainerRef}
             style={{
               position: "relative",
               width: "fit-content",
@@ -358,20 +250,6 @@ export default function ImagePreview({
                   maxHeight: "72vh",
                 }}
               />
-
-              {/* Render one HeatmapBox per annotation, staggered via index */}
-              <AnimatePresence>
-                {hasAnnotations &&
-                  annotations.map((annotation, i) => (
-                    <HeatmapBox
-                      key={annotation.id}
-                      annotation={annotation}
-                      index={i}
-                      onClick={onAnnotationClick}
-                      isSelected={selectedAnnotation?.id === annotation.id}
-                    />
-                  ))}
-              </AnimatePresence>
 
               {/* Covers the image with a spinner while AI analysis is running */}
               <LoadingOverlay visible={analyzing} />
